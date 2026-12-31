@@ -9,6 +9,8 @@ description: Use when performing passive OSINT, active DNS enumeration, port sca
 Executes high-speed passive and active reconnaissance to populate the Pentest Task Tree with verified live assets.
 
 ## 1. Toolchain & Execution Sequence
+Run `subfinder`, `naabu` and `httpx` through `apex_execute_tool`, which checks the scope and uses fixed arguments. The commands below are for operators running them by hand: check every target first with `khaos scope-lock --check`.
+
 1. **Passive Subdomain Enumeration:**
    ```bash
    subfinder -d target.com -all -silent -json -o subdomains.json
@@ -19,7 +21,7 @@ Executes high-speed passive and active reconnaissance to populate the Pentest Ta
    ```
 3. **HTTP Probing & Fingerprinting:**
    ```bash
-   httpx -l open_ports.txt -title -tech-detect -status-code -content-length -follow-redirects -json -o web_assets.json
+   httpx -l open_ports.txt -title -tech-detect -status-code -content-length -json -o web_assets.json
    ```
 4. **Web Crawling & Route Mapping:**
    ```bash

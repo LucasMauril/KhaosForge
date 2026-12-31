@@ -13,6 +13,7 @@ Validate Proof of Concept through the Evidence Gate.
 
 ## Execution Steps
 1. Require reproducible CLI command (`curl`, script, packet).
-2. Validate differential indicator (string reflection, timing delta, or error banner) in the raw response.
-3. Compute SHA-256 hash of `REQ + RESP`.
-4. Register finding as `CONFIRMED`. If pattern fails, discard as hallucination.
+2. Capture a baseline: the response to the same request without the payload.
+3. Validate that the differential indicator (string reflection, status code, or error banner) is in the raw response and absent from the baseline.
+4. Compute SHA-256 hash of `REQ + RESP + BASELINE`.
+5. Register finding as `CONFIRMED`. If pattern fails, discard as hallucination.

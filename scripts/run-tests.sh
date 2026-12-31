@@ -23,7 +23,7 @@ python3 -c "
 from pathlib import Path
 import sys
 
-skills = list(Path('skills').rglob('*.md'))
+skills = list(Path('skills').rglob('SKILL.md'))
 commands = list(Path('commands').rglob('*.md'))
 
 print(f'Validating {len(skills)} skills and {len(commands)} commands...')

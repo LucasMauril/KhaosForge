@@ -35,6 +35,7 @@ class TestApexCore(unittest.TestCase):
             poc_command="curl https://target.com/test?q=CANARY",
             raw_request="GET /test?q=CANARY HTTP/1.1",
             raw_response="HTTP/1.1 200 OK\r\n\r\nHello CANARY",
+            baseline_response="HTTP/1.1 200 OK\r\n\r\nHello",
             differential_regex="CANARY"
         )
         self.assertIsNotNone(valid)
@@ -47,6 +48,7 @@ class TestApexCore(unittest.TestCase):
             poc_command="curl ...",
             raw_request="GET /test",
             raw_response="HTTP/1.1 200 OK\r\n\r\nNormal response",
+            baseline_response="HTTP/1.1 200 OK\r\n\r\nNormal response",
             differential_regex="SQL syntax error"
         )
         self.assertIsNone(invalid)

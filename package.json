@@ -29,7 +29,7 @@
     "owasp"
   ],
   "author": "Lucas Mauril",
-  "repository": "https://github.com/LucasMauril/Khaos-Forge.git",
-  "homepage": "https://github.com/LucasMauril/Khaos-Forge#readme",
+  "repository": "https://github.com/LucasMauril/KhaosForge.git",
+  "homepage": "https://github.com/LucasMauril/KhaosForge#readme",
   "license": "Apache-2.0"
 }

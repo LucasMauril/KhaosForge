@@ -1,11 +1,11 @@
 version: '3.8'
 
 services:
-  apex-tools-sandbox:
+  khaos-tools-sandbox:
     build:
       context: ..
       dockerfile: docker/Dockerfile.tools
-    container_name: apex-tools-sandbox
+    container_name: khaos-tools-sandbox
     restart: unless-stopped
     volumes:
       - ../storage:/workspace/storage
