@@ -32,6 +32,6 @@ mesh.publish_update("target.com/hosts", {"ip": "192.168.1.50", "status": "LIVE"}
 ```
 
 ## 4. Execution Guardrails
-1. Never execute tools on targets before calling `ScopeGuard.enforce(target)`.
+1. Run tools through `apex_execute_tool`, which enforces the scope. Never edit the scope file.
 2. Prune context before querying LLM backends using `PentestTaskTree.get_focused_context()`.
 3. Require cryptographic confirmation via `EvidenceGate` prior to logging findings.

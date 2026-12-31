@@ -20,6 +20,7 @@ Khaos Forge is a complete autonomous cybersecurity, penetration testing, and red
   * [Pi](#pi)
   * [Standalone Terminal CLI](#standalone-terminal-cli)
   * [Docker Sandbox Arsenal](#docker-sandbox-arsenal)
+* [Scope File](#scope-file)
 * [The Basic Workflow](#the-basic-workflow)
 * [When Something Goes Wrong](#when-something-goes-wrong)
 * [Community & Author](#community--author)
@@ -48,7 +49,7 @@ Once boundaries are locked, your agent initializes the **Pentest Task Tree (PTT)
 Next up, when you give the command, it launches a specialized agent loop:
 1. **Surface Discovery:** Maps subdomains, open ports, and live HTTP services.
 2. **Just-In-Time Skill Loading:** When it encounters a specific service (like Kerberos, GraphQL, or JWT), it dynamically pulls the exact MITRE ATT&CK or OWASP WSTG runbook for that technology.
-3. **Evidence Gate:** This is where Khaos Forge fundamentally differs from standard LLM setups. Before a finding can be accepted, it must pass through the **`EvidenceGate`**. The agent must provide a reproducible command (`curl`, Python snippet, or packet trace) and prove that the raw server response contains a verifiable differential signature. Findings without raw proof are discarded as hallucinations.
+3. **Evidence Gate:** This is where Khaos Forge fundamentally differs from standard LLM setups. Before a finding can be accepted, it must pass through the **`EvidenceGate`**. The agent must provide a reproducible command (`curl`, Python snippet, or packet trace) and show a signature that is in the raw server response and absent from a baseline response. Findings without raw proof are discarded as hallucinations.
 4. **Decentralized Swarm Sync:** If you're running multiple agent instances across cloud VPSs or local workstations, discoveries sync in real time via an offline-first P2P graph (GunDB).
 
 There's a bunch more to it, but that's the core of the system. And because the skills trigger automatically via slash commands or agent prompt matches, you don't need to do anything special. Your security agent just has **Khaos Forge**.
@@ -181,7 +182,7 @@ cd ./khaos-forge
 
 # Windows native:
 .\bin\khaos.cmd --help
-.\bin\khaos.cmd scope-lock --domains target.com --cidrs 192.168.1.0/24 --check api.target.com
+.\bin\khaos.cmd scope-lock --check api.target.com
 .\bin\khaos.cmd recon target.com
 
 # Linux / macOS / WSL:
@@ -195,6 +196,23 @@ Run the isolated Kali container bundling all CLI tools (Subfinder, Nuclei, Nmap,
 cd docker
 docker-compose up -d
 ```
+
+---
+
+## Scope File
+
+Nothing runs until you define the authorized scope in `~/.khaos/scope.json` (or in the file named by the `KHAOS_SCOPE` environment variable):
+```json
+{
+  "allowed_domains": ["target.com"],
+  "allowed_cidrs": ["192.168.1.0/24"]
+}
+```
+Both keys are required, and a domain includes its subdomains. The MCP server reads the file once, at startup, so restart it after a change. If the file is missing or invalid, every target is denied.
+
+`apex_execute_tool` accepts only `nmap`, `naabu`, `subfinder`, `httpx` and `nuclei`, with fixed arguments, and runs them only inside the Docker sandbox.
+
+**Limits:** Khaos Forge cannot restrict what an agent does outside its MCP tools. An agent with unrestricted shell access can edit the scope file or run scanners directly, so deny both in your agent's permission settings. The sandbox has no egress firewall, and a domain in scope is trusted whatever IP it resolves to.
 
 ---
 
@@ -256,6 +274,13 @@ Khaos Forge is engineered by **dj**.
 
 #### Meta & Orchestration
 * **`khaos-orchestrator`** — Master cognitive runner, Pentest Task Tree (PTT) manager, and dynamic skill loader.
+
+#### Imported Procedure Skills
+Ten focused runbooks adapted from the [Anthropic Cybersecurity Skills](https://github.com/mukul975/Anthropic-Cybersecurity-Skills) catalog (Apache-2.0, by mahipal), each wired to the scope file and the Evidence Gate:
+* **Web/API** — `performing-ssrf-vulnerability-exploitation`, `exploiting-idor-vulnerabilities`, `testing-jwt-token-security`, `performing-graphql-security-assessment`, `exploiting-oauth-misconfiguration`, `exploiting-sql-injection-vulnerabilities`.
+* **Network** — `performing-kerberoasting-attack`.
+* **DevSecOps** — `implementing-semgrep-for-custom-sast-rules`, `scanning-iac-and-images-with-trivy`.
+* **Reporting** — `prioritizing-vulnerabilities-with-cvss-scoring`.
 
 ### Core Python Engine (`src/apex_core/`)
 * **`scope.py`** — Fast IP/CIDR/FQDN validator with zero external dependencies.

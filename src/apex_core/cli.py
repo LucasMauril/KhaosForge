@@ -5,43 +5,31 @@ Author: Lucas Mauril
 """
 import sys
 import argparse
-import json
+import re
 from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from apex_core.scope import ScopeGuard, ScopeViolationError
+from apex_core.scope import ScopeGuard, ScopeViolationError, scope_path
 from apex_core.evidence import EvidenceGate
-from apex_core.ptt import PentestTaskTree
 
 def cmd_scope_lock(args):
-    guard = ScopeGuard(allowed_domains=args.domains, allowed_cidrs=args.cidrs)
-    print(f"[+] Scope Locked: {len(guard.allowed_domains)} domain(s), {len(guard.allowed_networks)} CIDR(s).")
+    guard = ScopeGuard.from_file()
+    print(f"[+] Scope file: {scope_path()}")
+    print(f"[+] Domains: {', '.join(guard.allowed_domains) or '-'}")
+    print(f"[+] CIDRs: {', '.join(map(str, guard.allowed_networks)) or '-'}")
     if args.check:
-        try:
-            guard.enforce(args.check)
-            print(f"[+] PASS: '{args.check}' is within authorized scope.")
-        except ScopeViolationError as err:
-            print(f"[-] REJECT: {err}")
-            sys.exit(1)
+        guard.enforce(args.check)
+        print(f"[+] PASS: '{args.check}' is within authorized scope.")
 
 def cmd_recon(args):
-    print(f"[*] Launching Reconnaissance on target: {args.target}")
-    print("[*] Checking scope boundaries...")
-    guard = ScopeGuard(allowed_domains=[args.target], allowed_cidrs=[])
-    try:
-        guard.enforce(args.target)
-    except ScopeViolationError:
-        print(f"[-] Target '{args.target}' failed scope validation!")
-        sys.exit(1)
-    print(f"[+] Target '{args.target}' authorized. Initializing PTT state graph.")
-    ptt = PentestTaskTree(f"Recon - {args.target}")
-    host_node = ptt.add_child("SCOPE_ROOT", f"host-{args.target}", 1, args.target, "host", {"status": "LIVE"})
-    print(f"[+] Discovered Host node: {host_node.node_id}")
-    print("[+] Ready for Subfinder / Naabu / HTTPx pipeline.")
+    ScopeGuard.from_file().enforce(args.target)
+    print(f"[+] Target '{args.target}' is within authorized scope. No scan was run.")
+    print("[*] Next: run subfinder, naabu and httpx through the MCP tool 'apex_execute_tool'.")
 
 def cmd_verify_poc(args):
+    ScopeGuard.from_file().enforce(args.target)
     gate = EvidenceGate()
     print(f"[*] Validating PoC for vulnerability type: {args.vuln_type}")
     res = gate.verify_finding(
@@ -50,6 +38,7 @@ def cmd_verify_poc(args):
         poc_command=args.poc,
         raw_request=args.req,
         raw_response=args.res,
+        baseline_response=args.baseline,
         differential_regex=args.regex,
         severity=args.severity
     )
@@ -57,7 +46,7 @@ def cmd_verify_poc(args):
         print(f"[+] PROOF VALIDATED: {res['id']} (Hash: {res['proof_hash'][:12]})")
         print(f"[+] Status: CONFIRMED - Cryptographically sealed.")
     else:
-        print("[-] PROOF REJECTED: Pattern did not match response. Hallucination blocked.")
+        print("[-] PROOF REJECTED: Pattern must match the response and be absent from the baseline.")
         sys.exit(1)
 
 def main():
@@ -68,14 +57,12 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # scope-lock
-    p_scope = subparsers.add_parser("scope-lock", help="Enforce target scope boundaries")
-    p_scope.add_argument("--domains", nargs="*", default=[], help="Allowed domains")
-    p_scope.add_argument("--cidrs", nargs="*", default=[], help="Allowed CIDRs")
+    p_scope = subparsers.add_parser("scope-lock", help="Show the authorized scope or check a target against it")
     p_scope.add_argument("--check", help="Verify single target against scope")
     p_scope.set_defaults(func=cmd_scope_lock)
 
     # recon
-    p_recon = subparsers.add_parser("recon", help="Execute high-speed surface discovery")
+    p_recon = subparsers.add_parser("recon", help="Check that a target is authorized for recon")
     p_recon.add_argument("target", help="Target domain or IP")
     p_recon.set_defaults(func=cmd_recon)
 
@@ -86,12 +73,17 @@ def main():
     p_poc.add_argument("--poc", required=True, help="Reproducible PoC command")
     p_poc.add_argument("--req", required=True, help="Raw request")
     p_poc.add_argument("--res", required=True, help="Raw response")
+    p_poc.add_argument("--baseline", required=True, help="Response to the same request without the payload")
     p_poc.add_argument("--regex", required=True, help="Differential pattern expected")
     p_poc.add_argument("--severity", default="MEDIUM", help="Severity rating")
     p_poc.set_defaults(func=cmd_verify_poc)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (ScopeViolationError, ValueError, re.error) as err:
+        print(f"[-] REJECT: {err}")
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
