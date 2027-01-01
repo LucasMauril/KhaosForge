@@ -50,7 +50,6 @@ Next up, when you give the command, it launches a specialized agent loop:
 1. **Surface Discovery:** Maps subdomains, open ports, and live HTTP services.
 2. **Just-In-Time Skill Loading:** When it encounters a specific service (like Kerberos, GraphQL, or JWT), it dynamically pulls the exact MITRE ATT&CK or OWASP WSTG runbook for that technology.
 3. **Evidence Gate:** This is where Khaos Forge fundamentally differs from standard LLM setups. Before a finding can be accepted, it must pass through the **`EvidenceGate`**. The agent must provide a reproducible command (`curl`, Python snippet, or packet trace) and show a signature that is in the raw server response and absent from a baseline response. Findings without raw proof are discarded as hallucinations.
-4. **Decentralized Swarm Sync:** If you're running multiple agent instances across cloud VPSs or local workstations, discoveries sync in real time via an offline-first P2P graph (GunDB).
 
 There's a bunch more to it, but that's the core of the system. And because the skills trigger automatically via slash commands or agent prompt matches, you don't need to do anything special. Your security agent just has **Khaos Forge**.
 
@@ -241,7 +240,7 @@ Sometimes an autonomous session misbehaves: a subagent gets stuck in a recursive
 Khaos Forge provides three layers of defense:
 1. **Scope Violation Drops:** The `ScopeGuard` raises a hard exception that forces the agent to report the out-of-scope boundary and skip to the next task tree node.
 2. **Hallucination Rejection:** If an agent drafts a finding that cannot be reproduced against the raw response, `EvidenceGate` marks it `REJECTED`, preventing false reports.
-3. **Session Re-anchoring:** Ask your agent: `"Khaos status"` or `"audit current task tree"` to inspect the SQLite/P2P graph and see exactly which nodes are `PENDING`, `IN_PROGRESS`, or `COMPLETED`.
+3. **Session Re-anchoring:** Ask your agent to summarize which hosts and services it has covered and what is still pending. The task tree is not persisted yet, so the summary comes from the conversation.
 
 ---
 
@@ -286,7 +285,6 @@ Ten focused runbooks adapted from the [Anthropic Cybersecurity Skills](https://g
 * **`scope.py`** — Fast IP/CIDR/FQDN validator with zero external dependencies.
 * **`evidence.py`** — Differential response analyzer and cryptographic evidence sealer.
 * **`ptt.py`** — Pentest Task Tree state machine with context pruning.
-* **`swarm_mesh.py`** — Decentralized P2P state synchronization client (GunDB pattern).
 * **`mcp_server.py`** — JSON-RPC 2.0 Model Context Protocol server over stdio.
 * **`cli.py`** — Native command-line interface for human operators.
 
@@ -341,4 +339,4 @@ Copyright (c) 2026 **Lucas Mauril**.
 
 ## Zero-Telemetry Guarantee
 
-Khaos Forge collects **zero** telemetry. No usage stats, target domains, IP addresses, or scan outputs are ever transmitted to any third party. All state is stored locally on your machine or inside your own private P2P swarm mesh.
+Khaos Forge collects **zero** telemetry. No usage stats, target domains, IP addresses, or scan outputs are ever transmitted to any third party. All state is stored locally on your machine.
