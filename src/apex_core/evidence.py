@@ -18,16 +18,27 @@ class EvidenceGate:
         poc_command: str,
         raw_request: str,
         raw_response: str,
+        baseline_response: str,
         differential_regex: str,
         severity: str = "MEDIUM"
     ) -> Optional[Dict[str, Any]]:
         """
-        Validates evidence strictly against the raw response.
+        Confirms only if the pattern is in the attack response and absent from the
+        baseline (the response to the same request without the payload).
         """
-        if not re.search(differential_regex, raw_response, re.IGNORECASE | re.DOTALL):
+        fields = {
+            "vuln_type": vuln_type, "target": target, "poc_command": poc_command, "raw_request": raw_request,
+            "raw_response": raw_response, "baseline_response": baseline_response, "differential_regex": differential_regex
+        }
+        blank = [name for name, value in fields.items() if not value.strip()]
+        if blank:
+            raise ValueError(f"Evidence fields cannot be blank: {', '.join(blank)}")
+
+        pattern = re.compile(differential_regex, re.IGNORECASE | re.DOTALL)
+        if not pattern.search(raw_response) or pattern.search(baseline_response):
             return None  # Proof rejected: rejected as false positive or hallucination
 
-        transcript = f"REQUEST:\n{raw_request}\n\nRESPONSE:\n{raw_response}"
+        transcript = f"REQUEST:\n{raw_request}\n\nRESPONSE:\n{raw_response}\n\nBASELINE:\n{baseline_response}"
         proof_hash = hashlib.sha256(transcript.encode("utf-8")).hexdigest()
         finding_id = f"APEX-{proof_hash[:10].upper()}"
 
