@@ -2,7 +2,7 @@
   "name": "khaos-forge",
   "version": "1.0.0",
   "author": "Lucas Mauril",
-  "description": "Autonomous cybersecurity forge, red team swarms, and DevSecOps superpowers.",
+  "description": "Autonomous cybersecurity forge, red team workflows, and DevSecOps superpowers.",
   "skills": "./skills",
   "contextFileName": "GEMINI.md",
   "mcpServers": {

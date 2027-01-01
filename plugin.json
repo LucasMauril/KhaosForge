@@ -1,7 +1,7 @@
 {
   "name": "khaos-forge",
   "version": "1.0.0",
-  "description": "Autonomous cybersecurity forge, red team swarms, and DevSecOps superpowers. Built by Lucas Mauril.",
+  "description": "Autonomous cybersecurity forge, red team workflows, and DevSecOps superpowers. Built by Lucas Mauril.",
   "publisher": "Lucas Mauril",
   "commands": "./commands",
   "skills": "./skills",

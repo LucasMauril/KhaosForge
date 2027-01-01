@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Khaos Forge - Node.js / TypeScript CLI & MCP Runtime Bridge
+ * Khaos Forge - Node.js CLI & MCP Runtime Bridge
  * Author: Lucas Mauril
  */
 
